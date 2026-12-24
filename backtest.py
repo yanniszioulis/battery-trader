@@ -1,6 +1,6 @@
 import sqlite3
 from datetime import date, timedelta
-import pandas as pd
+
 
 KEEP = 0.9
 
@@ -9,12 +9,11 @@ def load_day(db, day):
 
     rows = db.execute(
         "SELECT price FROM prices WHERE dateTime LIKE ? ORDER BY dateTime",
-        (f"{day}%",),
+        (f"{str(day)}%",),
     ).fetchall()
 
     return [row[0] for row in rows]
  
-
 
 def profit(actions, prices, cash):
     zipped = zip(actions, prices)
@@ -43,30 +42,28 @@ def decide(prices, mean, full):
             actions.append('wait')
     return actions, full
 
+def run_backtest(db, start, end):
+    cash = 0
+    full = False
+    day = start
+    init_prices = load_day(db, start - timedelta(days=1))
+    mean = sum(init_prices) / len(init_prices)
+
+    while day <= end:
+        prices = load_day(db, day)
+
+        actions, full = decide(prices=prices, mean=mean, full=full)
+        cash = profit(actions=actions, prices=prices, cash=cash)
+
+        print(f"{day}, cash so far:{cash:.2f}")
+
+        mean = sum(prices) / len(prices)
+        day += timedelta(days=1)
+    if full:
+        cash += KEEP * prices[-1]
+    return cash
+
 def main():
-    # twenty2nd = sorted(get_day('2026-12-22'))
-    # twenty1st = sorted(get_day('2026-12-21'))
-    # print(twenty1st[:3])
-    # print(twenty2nd[:3])
-
-    # prices = [n for _, n in twenty2nd]
-    # mean = sum(n for _,n in twenty1st)/ len(twenty1st)
-    # print(f"mean {mean:.2f}")
-    # print(profit(decide(prices, mean), prices))
-
-    # full = False
-    # cash = 0
-    # prices_1 = [45, 60, 35]
-    # prices_2 = [70, 100]
-
-    # actions, full = decide(prices=prices_1, mean=55, full=full)
-    # cash = profit(actions=actions, prices=prices_1, cash=cash)
-    # print(f"day 1 profit:{cash:.2f}, full status:{full}")
-    # actions, full = decide(prices=prices_2, mean=55, full=full)
-    # cash = profit(actions=actions, prices=prices_2, cash=cash)
-    # print(f"day 2 profit:{cash:.2f}, full status:{full}")
-
-    # print("\n ACTUAL DAYS \n")
     db = sqlite3.connect("prices.db")
     cash = 0
     full = False
@@ -90,6 +87,8 @@ def main():
 
     if full:
         print(f"ended full: total profit = {cash + KEEP*prices23[-1]}")
+
+    print(run_backtest(db, date(2026, 12, 22), date(2026, 12, 23)))
 
 
 if __name__ == "__main__":

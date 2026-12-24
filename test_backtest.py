@@ -1,5 +1,8 @@
 import pytest
-from backtest import decide, profit
+import sqlite3
+from datetime import date
+from backtest import decide, profit, run_backtest
+
 
 def test_battery_carries_over_between_days():
     full = False
@@ -18,3 +21,8 @@ def test_battery_carries_over_between_days():
     assert full is False
 
     assert round(cash, 2) == 18
+
+def test_run_backtest():
+    db = sqlite3.connect("prices.db")
+    assert run_backtest(db, date(2026, 12, 22), date(2026, 12, 23)) == pytest.approx(-117.32, abs=0.01)
+
