@@ -28,7 +28,7 @@ def ingest_range(db, start, end):
 
 
 def main():
-    start = date(2026, 12, 20)
+    start = date(2026, 11, 23)
     end = date(2026, 12, 23)
 
     db = sqlite3.connect("prices.db")  

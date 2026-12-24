@@ -42,6 +42,16 @@ def decide(prices, mean, full):
             actions.append('wait')
     return actions, full
 
+def best_possible(prices):
+    best_full = float("-inf")
+    best_empty = 0
+
+    for price in prices:
+        empty_tmp = max(best_empty, best_full + price*KEEP)
+        best_full = max(best_full, best_empty - price)
+        best_empty = empty_tmp
+    return max(best_empty, best_full)
+
 def run_backtest(db, start, end):
     cash = 0
     full = False
@@ -65,30 +75,15 @@ def run_backtest(db, start, end):
 
 def main():
     db = sqlite3.connect("prices.db")
-    cash = 0
-    full = False
-    twenty1st = load_day(db, '2026-12-21')
-    twenty2nd = load_day(db, '2026-12-22')
-    twenty3rd = load_day(db, '2026-12-23')
-    mean21 = sum(twenty1st)/ len(twenty1st)
-    mean22 = sum(twenty2nd)/ len(twenty2nd)
-    prices22 = twenty2nd
-    prices23 = twenty3rd
-
-    actions, full = decide(prices=prices22, mean=mean21, full=full)
-    cash = profit(actions=actions, prices=prices22, cash=cash)
-
-    print(f"22nd profit:{cash:.2f}, full status:{full}")
-
-    actions, full = decide(prices=prices23, mean=mean22, full=full)
-    cash = profit(actions=actions, prices=prices23, cash=cash)
-
-    print(f"23rd profit:{cash:.2f}, full status:{full}")
-
-    if full:
-        print(f"ended full: total profit = {cash + KEEP*prices23[-1]}")
-
-    print(run_backtest(db, date(2026, 12, 22), date(2026, 12, 23)))
+    start = date(2026, 11, 24)
+    end = date(2026, 12, 23)
+    print(run_backtest(db, start, end))
+    day = start
+    prices = []
+    while day <= end:
+        prices += load_day(db, day)
+        day += timedelta(days=1)
+    print(best_possible(prices))
 
 
 if __name__ == "__main__":

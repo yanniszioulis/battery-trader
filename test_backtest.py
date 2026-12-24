@@ -1,7 +1,7 @@
 import pytest
 import sqlite3
 from datetime import date
-from backtest import decide, profit, run_backtest
+from backtest import decide, profit, run_backtest, best_possible, load_day
 
 
 def test_battery_carries_over_between_days():
@@ -26,3 +26,10 @@ def test_run_backtest():
     db = sqlite3.connect("prices.db")
     assert run_backtest(db, date(2026, 12, 22), date(2026, 12, 23)) == pytest.approx(-117.32, abs=0.01)
 
+def test_best_possible():
+    assert best_possible([50, 30, 80, 40, 90]) == pytest.approx(83, abs=0.01)
+    assert best_possible([45, 60, 35, 70, 100]) == pytest.approx(64, abs=0.01)
+    
+def test_best_possible_db():
+    db = sqlite3.connect("prices.db")
+    assert best_possible(load_day(db, date(2026, 12, 22))) == pytest.approx(25.12, abs=0.01)
